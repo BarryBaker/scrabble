@@ -6,18 +6,36 @@
         <span class="logo-text">Scrabble</span>
       </div>
       <nav class="header-nav">
-        <span class="lang-badge" title="English">
+        <button
+          type="button"
+          class="lang-badge"
+          :class="{ active: activeLanguage === 'en_GB' }"
+          :title="languageNames.en_GB"
+          @click="$emit('select-language', 'en_GB')"
+        >
           <img src="../assets/flags/gb.png" alt="English" class="nav-flag" />
           EN
-        </span>
-        <span class="lang-badge" title="Dutch">
+        </button>
+        <button
+          type="button"
+          class="lang-badge"
+          :class="{ active: activeLanguage === 'nl_NL' }"
+          :title="languageNames.nl_NL"
+          @click="$emit('select-language', 'nl_NL')"
+        >
           <img src="../assets/flags/nl.png" alt="Dutch" class="nav-flag" />
           NL
-        </span>
-        <span class="lang-badge" title="Hungarian">
+        </button>
+        <button
+          type="button"
+          class="lang-badge"
+          :class="{ active: activeLanguage === 'hu_HU' }"
+          :title="languageNames.hu_HU"
+          @click="$emit('select-language', 'hu_HU')"
+        >
           <img src="../assets/flags/hu.png" alt="Hungarian" class="nav-flag" />
           HU
-        </span>
+        </button>
       </nav>
     </div>
   </header>
@@ -26,6 +44,20 @@
 <script>
 export default {
   name: "SiteHeader",
+  props: {
+    activeLanguage: {
+      type: String,
+      default: "en_GB",
+    },
+    languageNames: {
+      type: Object,
+      default: () => ({
+        en_GB: "English",
+        nl_NL: "Dutch",
+        hu_HU: "Hungarian",
+      }),
+    },
+  },
 };
 </script>
 
@@ -101,6 +133,16 @@ export default {
   border: 1px solid rgba(148, 163, 184, 0.1);
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.lang-badge.active {
+  color: #f8fafc;
+  border-color: rgba(245, 158, 11, 0.55);
+  background: rgba(245, 158, 11, 0.12);
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.2);
 }
 
 .nav-flag {

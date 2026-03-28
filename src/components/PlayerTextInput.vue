@@ -10,7 +10,7 @@
         <button @click="confirmInput" class="btn btn-primary">
           {{ buttonText }}
         </button>
-        <button @click="cancelInput" class="btn btn-cancel">Cancel</button>
+        <button @click="cancelInput" class="btn btn-cancel">{{ cancelText }}</button>
       </div>
     </div>
   </div>
@@ -30,6 +30,10 @@
       buttonText: {
         type: String,
         default: "Confirm",
+      },
+      cancelText: {
+        type: String,
+        default: "Cancel",
       },
     },
     data() {

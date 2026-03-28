@@ -1,189 +1,206 @@
 <template>
   <div id="app">
     <div v-if="!joined" class="landing-page">
-      <SiteHeader />
+      <SiteHeader
+        :activeLanguage="uiLanguage"
+        :languageNames="pageText.languageNames"
+        @select-language="setUiLanguage"
+      />
 
-      <!-- Reconnect banner -->
       <div v-if="activeRoom.roomName && activeRoom.player" class="reconnect-banner">
         <div class="reconnect-inner">
           <button @click="reconnect" class="btn btn-reconnect">
-            <i class="fas fa-sync-alt"></i> Reconnect to {{ activeRoom.roomName }} as {{ activeRoom.player }}
+            <i class="fas fa-sync-alt"></i>
+            {{ pageText.reconnectTo }} {{ activeRoom.roomName }} {{ pageText.reconnectAs }}
+            {{ activeRoom.player }}
           </button>
         </div>
       </div>
 
-      <!-- Hero Section -->
       <section class="hero">
         <div class="hero-content">
-          <h1 class="hero-title">Play Scrabble Online</h1>
+          <h1 class="hero-title">{{ pageText.heroTitle }}</h1>
           <p class="hero-subtitle">
-            The classic word game in <strong>English</strong>, <strong>Dutch</strong> and <strong>Hungarian</strong>.
-            Start a solo game in English or Dutch, or create a room and play with others in real time.
+            {{ pageText.heroSubtitleIntro }}
+            <strong>{{ pageText.languageNames.en_GB }}</strong>,
+            <strong>{{ pageText.languageNames.nl_NL }}</strong>
+            {{ pageText.and }}
+            <strong>{{ pageText.languageNames.hu_HU }}</strong>.
+            {{ pageText.heroSubtitleOutro }}
           </p>
         </div>
       </section>
 
-      <!-- Quick Play Section -->
       <section class="section quick-play-section">
         <div class="section-inner">
-          <h2 class="section-title">Quick Play vs Computer</h2>
-          <p class="section-desc">Jump straight into a solo game in English or Dutch.</p>
+          <h2 class="section-title">{{ pageText.quickPlayTitle }}</h2>
+          <p class="section-desc">{{ pageText.quickPlayDesc }}</p>
           <div class="quick-play-cards">
             <div class="qp-card" @click="createRoom(true, 'en_GB')">
-              <img src="./assets/flags/gb.png" alt="English" class="qp-flag" />
-              <span class="qp-lang">English</span>
-              <span class="qp-action">Play now <i class="fas fa-arrow-right"></i></span>
+              <img
+                src="./assets/flags/gb.png"
+                :alt="pageText.languageNames.en_GB"
+                class="qp-flag"
+              />
+              <span class="qp-lang">{{ pageText.languageNames.en_GB }}</span>
+              <span class="qp-action">{{ pageText.playNow }} <i class="fas fa-arrow-right"></i></span>
             </div>
             <div class="qp-card" @click="createRoom(true, 'nl_NL')">
-              <img src="./assets/flags/nl.png" alt="Dutch" class="qp-flag" />
-              <span class="qp-lang">Dutch</span>
-              <span class="qp-action">Play now <i class="fas fa-arrow-right"></i></span>
+              <img
+                src="./assets/flags/nl.png"
+                :alt="pageText.languageNames.nl_NL"
+                class="qp-flag"
+              />
+              <span class="qp-lang">{{ pageText.languageNames.nl_NL }}</span>
+              <span class="qp-action">{{ pageText.playNow }} <i class="fas fa-arrow-right"></i></span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Multiplayer Section -->
       <section class="section multiplayer-section">
         <div class="section-inner">
-          <h2 class="section-title">Multiplayer</h2>
-          <p class="section-desc">Create a room and invite friends, or join an open game.</p>
+          <h2 class="section-title">{{ pageText.multiplayerTitle }}</h2>
+          <p class="section-desc">{{ pageText.multiplayerDesc }}</p>
           <div class="mp-actions">
             <button @click="openCreateRoom" class="btn btn-create-room">
-              <i class="fas fa-plus"></i> Create Room
+              <i class="fas fa-plus"></i> {{ pageText.createRoom }}
             </button>
           </div>
 
-      <div v-if="showCreateRoomInput" class="create-room-overlay">
-        <div class="create-room-container">
-          <input
-            v-model="newRoomName"
-            placeholder="Enter Room Name"
-            class="input-field"
-          />
-          <div class="form-group">
-            <label>Language:</label>
-            <div class="language-options">
+          <div v-if="showCreateRoomInput" class="create-room-overlay">
+            <div class="create-room-container">
               <input
-                type="radio"
-                id="lang-en"
-                value="en_GB"
-                v-model="selectedLanguage"
+                v-model="newRoomName"
+                :placeholder="pageText.roomNamePlaceholder"
+                class="input-field"
               />
-              <label for="lang-en"
-                ><img
-                  src="./assets/flags//gb.png"
-                  alt="English"
-                  class="flag-icon"
-                />
-                English</label
-              >
-              <input
-                type="radio"
-                id="lang-hu"
-                value="hu_HU"
-                v-model="selectedLanguage"
-              />
-              <label for="lang-hu"
-                ><img
-                  src="./assets/flags/hu.png"
-                  alt="Hungarian"
-                  class="flag-icon"
-                />
-                Hungarian</label
-              >
-              <input
-                type="radio"
-                id="lang-nl"
-                value="nl_NL"
-                v-model="selectedLanguage"
-              />
-              <label for="lang-nl"
-                ><img
-                  src="./assets/flags/nl.png"
-                  alt="Dutch"
-                  class="flag-icon"
-                />
-                Dutch</label
-              >
+              <div class="form-group">
+                <label>{{ pageText.languageLabel }}</label>
+                <div class="language-options">
+                  <input
+                    type="radio"
+                    id="lang-en"
+                    value="en_GB"
+                    v-model="selectedLanguage"
+                  />
+                  <label for="lang-en"
+                    ><img
+                      src="./assets/flags//gb.png"
+                      :alt="pageText.languageNames.en_GB"
+                      class="flag-icon"
+                    />
+                    {{ pageText.languageNames.en_GB }}</label
+                  >
+                  <input
+                    type="radio"
+                    id="lang-hu"
+                    value="hu_HU"
+                    v-model="selectedLanguage"
+                  />
+                  <label for="lang-hu"
+                    ><img
+                      src="./assets/flags/hu.png"
+                      :alt="pageText.languageNames.hu_HU"
+                      class="flag-icon"
+                    />
+                    {{ pageText.languageNames.hu_HU }}</label
+                  >
+                  <input
+                    type="radio"
+                    id="lang-nl"
+                    value="nl_NL"
+                    v-model="selectedLanguage"
+                  />
+                  <label for="lang-nl"
+                    ><img
+                      src="./assets/flags/nl.png"
+                      :alt="pageText.languageNames.nl_NL"
+                      class="flag-icon"
+                    />
+                    {{ pageText.languageNames.nl_NL }}</label
+                  >
+                </div>
+              </div>
+              <div class="form-group">
+                <label>{{ pageText.playersLabel }}</label>
+                <div class="player-options">
+                  <input
+                    type="radio"
+                    id="players-2"
+                    value="2"
+                    v-model="requiredPlayers"
+                  />
+                  <label for="players-2">{{ pageText.twoPlayers }}</label>
+                  <input
+                    type="radio"
+                    id="players-3"
+                    value="3"
+                    v-model="requiredPlayers"
+                  />
+                  <label for="players-3">{{ pageText.threePlayers }}</label>
+                  <input
+                    type="radio"
+                    id="players-4"
+                    value="4"
+                    v-model="requiredPlayers"
+                  />
+                  <label for="players-4">{{ pageText.fourPlayers }}</label>
+                </div>
+              </div>
+              <button @click="createRoom(false)" class="btn btn-primary">
+                {{ pageText.createRoom }}
+              </button>
+              <button @click="closeCreateRoom" class="btn btn-cancel">
+                {{ pageText.cancel }}
+              </button>
             </div>
           </div>
-          <div class="form-group">
-            <label>Number of Players:</label>
-            <div class="player-options">
-              <input
-                type="radio"
-                id="players-2"
-                value="2"
-                v-model="requiredPlayers"
-              />
-              <label for="players-2">2 Players</label>
-              <input
-                type="radio"
-                id="players-3"
-                value="3"
-                v-model="requiredPlayers"
-              />
-              <label for="players-3">3 Players</label>
-              <input
-                type="radio"
-                id="players-4"
-                value="4"
-                v-model="requiredPlayers"
-              />
-              <label for="players-4">4 Players</label>
-            </div>
-          </div>
-          <button @click="createRoom(false)" class="btn btn-primary">
-            Create Room
-          </button>
-          <button @click="closeCreateRoom" class="btn btn-cancel">
-            Cancel
-          </button>
-        </div>
-      </div>
 
           <p v-if="errorMessage" class="error-message">{{ errorMessage }}</p>
           <RoomList
             :rooms="rooms"
             :selectedRoom="selectedRoom"
+            :title="pageText.roomsTitle"
             @select-room="selectRoom"
           />
         </div>
       </section>
 
-      <!-- Features Section -->
       <section class="section features-section">
         <div class="section-inner">
-          <h2 class="section-title">Why Play Here?</h2>
+          <h2 class="section-title">{{ pageText.featuresTitle }}</h2>
           <div class="features-grid">
             <div class="feature-card">
               <div class="feature-icon"><i class="fas fa-globe"></i></div>
-              <h3>3 Languages</h3>
-              <p>Full dictionaries for English, Dutch and Hungarian — including unique letter sets and scoring.</p>
+              <h3>{{ pageText.featureLanguagesTitle }}</h3>
+              <p>{{ pageText.featureLanguagesDesc }}</p>
             </div>
             <div class="feature-card">
               <div class="feature-icon"><i class="fas fa-users"></i></div>
-              <h3>2–4 Players</h3>
-              <p>Play solo against the computer or create a room for up to 4 players in real time.</p>
+              <h3>{{ pageText.featurePlayersTitle }}</h3>
+              <p>{{ pageText.featurePlayersDesc }}</p>
             </div>
             <div class="feature-card">
               <div class="feature-icon"><i class="fas fa-bolt"></i></div>
-              <h3>Real-Time</h3>
-              <p>WebSocket-powered gameplay — instant turns, live board updates, no page reloads.</p>
+              <h3>{{ pageText.featureRealtimeTitle }}</h3>
+              <p>{{ pageText.featureRealtimeDesc }}</p>
             </div>
           </div>
         </div>
       </section>
 
-      <SiteFooter />
+      <SiteFooter
+        :languageNames="pageText.languageNames"
+        :copyText="pageText.footerCopy"
+      />
 
-      <!-- Modals (keep outside sections) -->
       <PlayerTextInput
         v-if="showNameInput"
         :visible="showNameInput"
-        placeholder="Enter your name"
-        buttonText="Join"
+        :placeholder="pageText.joinPlaceholder"
+        :buttonText="pageText.joinButton"
+        :cancelText="pageText.cancel"
         @confirm="confirmName"
         @cancel="closeNameInput"
       />
@@ -198,7 +215,7 @@
             </div>
           </div>
           <p v-if="winnerScore !== null" class="winner-score">
-            Final score: {{ winnerScore }}
+            {{ roomText.finalScore }}: {{ winnerScore }}
           </p>
         </div>
         <div v-if="showCelebration" class="fireworks" aria-hidden="true">
@@ -220,15 +237,13 @@
         :roomId="roomId"
       />
 
-      <!-- <p v-if="gameStarted">Game started!</p> -->
-      <p v-if="gameStarted">{{ remainingLetters }} letters remaining</p>
-      <p v-if="gameStarted && isActivePlayer">It's your turn!</p>
+      <p v-if="gameStarted">{{ remainingLettersLabel(remainingLetters) }}</p>
+      <p v-if="gameStarted && isActivePlayer">{{ roomText.yourTurn }}</p>
       <p v-if="gameStarted && !isActivePlayer">
-        Waiting for {{ currentTurnPlayer }}'s turn...
+        {{ waitingTurnLabel(currentTurnPlayer) }}
       </p>
 
       <div v-if="true || gameStarted" class="letters">
-        <!-- <h3>Your Letters:</h3> -->
         <div class="letter-row">
           <LetterTile
             v-for="letter in letters"
@@ -247,35 +262,35 @@
             @click="passTurn"
             class="btn btn-control btn-pass"
           >
-            <i class="fas fa-check"></i> Ready
+            <i class="fas fa-check"></i> {{ roomText.ready }}
           </button>
           <button
             v-if="isActivePlayer && gameStarted"
             @click="cancelTurn"
             class="btn btn-control btn-cancel"
           >
-            <i class="fas fa-times"></i> Cancel
+            <i class="fas fa-times"></i> {{ roomText.cancel }}
           </button>
           <button
             v-if="isActivePlayer && gameStarted"
             @click="changeAllLetters"
             class="btn btn-control btn-change"
           >
-            <i class="fas fa-exchange-alt"></i> Change
+            <i class="fas fa-exchange-alt"></i> {{ roomText.change }}
           </button>
           <button
             v-if="isActivePlayer && gameStarted"
             @click="shuffle"
             class="btn btn-control btn-shuffle"
           >
-            <i class="fas fa-random"></i> Shuffle
+            <i class="fas fa-random"></i> {{ roomText.shuffle }}
           </button>
           <button
             v-if="gameStarted"
             @click="highlightLastPlacedLetters"
             class="btn btn-control btn-highlight"
           >
-            <i class="fas fa-highlighter"></i> Last
+            <i class="fas fa-highlighter"></i> {{ roomText.last }}
           </button>
         </div>
         <div>
@@ -284,7 +299,7 @@
             @click="surrender"
             class="btn btn-control btn-surrender"
           >
-            <i class="fas fa-stop"></i> Done
+            <i class="fas fa-stop"></i> {{ roomText.done }}
           </button>
         </div>
       </div>
@@ -303,7 +318,183 @@
   import "@fortawesome/fontawesome-free/css/all.css";
   import "@fortawesome/fontawesome-free/js/all.js";
 
+  const UI_LANGUAGE_STORAGE_KEY = "uiLanguage";
+  const ROOM_LANGUAGE_STORAGE_KEY = "roomLanguage";
+
+  const TRANSLATIONS = {
+    en_GB: {
+      languageNames: {
+        en_GB: "English",
+        nl_NL: "Dutch",
+        hu_HU: "Hungarian",
+      },
+      and: "and",
+      reconnectTo: "Reconnect to",
+      reconnectAs: "as",
+      heroTitle: "Play Scrabble Online",
+      heroSubtitleIntro: "The classic word game in",
+      heroSubtitleOutro:
+        "Start a solo game in English or Dutch, or create a room and play with others in real time.",
+      quickPlayTitle: "Quick Play vs Computer",
+      quickPlayDesc: "Jump straight into a solo game in English or Dutch.",
+      playNow: "Play now",
+      multiplayerTitle: "Multiplayer",
+      multiplayerDesc:
+        "Create a room and invite friends, or join an open game.",
+      createRoom: "Create Room",
+      roomNamePlaceholder: "Enter Room Name",
+      languageLabel: "Language:",
+      playersLabel: "Number of Players:",
+      twoPlayers: "2 Players",
+      threePlayers: "3 Players",
+      fourPlayers: "4 Players",
+      cancel: "Cancel",
+      roomsTitle: "Rooms",
+      featuresTitle: "Why Play Here?",
+      featureLanguagesTitle: "3 Languages",
+      featureLanguagesDesc:
+        "Full dictionaries for English, Dutch and Hungarian - including unique letter sets and scoring.",
+      featurePlayersTitle: "2-4 Players",
+      featurePlayersDesc:
+        "Play solo against the computer or create a room for up to 4 players in real time.",
+      featureRealtimeTitle: "Real-Time",
+      featureRealtimeDesc:
+        "WebSocket-powered gameplay - instant turns, live board updates, no page reloads.",
+      joinPlaceholder: "Enter your name",
+      joinButton: "Join",
+      footerCopy: "Play the classic word game online",
+      winner: "Winner",
+      winners: "Winners",
+      finalScore: "Final score",
+      remainingLettersSingular: "letter remaining",
+      remainingLettersPlural: "letters remaining",
+      yourTurn: "It's your turn!",
+      yourTurnTab: "Your Turn!",
+      ready: "Ready",
+      change: "Change",
+      shuffle: "Shuffle",
+      last: "Last",
+      done: "Done",
+    },
+    nl_NL: {
+      languageNames: {
+        en_GB: "Engels",
+        nl_NL: "Nederlands",
+        hu_HU: "Hongaars",
+      },
+      and: "en",
+      reconnectTo: "Opnieuw verbinden met",
+      reconnectAs: "als",
+      heroTitle: "Speel Scrabble Online",
+      heroSubtitleIntro: "Het klassieke woordspel in",
+      heroSubtitleOutro:
+        "Start meteen een solo spel in het Engels of Nederlands, of maak een kamer aan en speel live met anderen.",
+      quickPlayTitle: "Snel Tegen De Computer",
+      quickPlayDesc: "Spring direct in een solo spel in het Engels of Nederlands.",
+      playNow: "Speel nu",
+      multiplayerTitle: "Multiplayer",
+      multiplayerDesc:
+        "Maak een kamer aan en nodig vrienden uit, of sluit je aan bij een open spel.",
+      createRoom: "Kamer Aanmaken",
+      roomNamePlaceholder: "Voer een kamernaam in",
+      languageLabel: "Taal:",
+      playersLabel: "Aantal spelers:",
+      twoPlayers: "2 spelers",
+      threePlayers: "3 spelers",
+      fourPlayers: "4 spelers",
+      cancel: "Annuleren",
+      roomsTitle: "Kamers",
+      featuresTitle: "Waarom Hier Spelen?",
+      featureLanguagesTitle: "3 Talen",
+      featureLanguagesDesc:
+        "Volledige woordenboeken voor Engels, Nederlands en Hongaars - inclusief unieke lettersets en scores.",
+      featurePlayersTitle: "2-4 Spelers",
+      featurePlayersDesc:
+        "Speel solo tegen de computer of maak een kamer aan voor maximaal 4 spelers in realtime.",
+      featureRealtimeTitle: "Realtime",
+      featureRealtimeDesc:
+        "Gameplay via WebSocket - directe beurten, live bordupdates en geen herlaadmomenten.",
+      joinPlaceholder: "Voer je naam in",
+      joinButton: "Meedoen",
+      footerCopy: "Speel het klassieke woordspel online",
+      winner: "Winnaar",
+      winners: "Winnaars",
+      finalScore: "Eindscore",
+      remainingLettersSingular: "letter resterend",
+      remainingLettersPlural: "letters resterend",
+      yourTurn: "Jij bent aan de beurt!",
+      yourTurnTab: "Jouw Beurt!",
+      ready: "Klaar",
+      change: "Wisselen",
+      shuffle: "Schudden",
+      last: "Laatste",
+      done: "Klaar",
+    },
+    hu_HU: {
+      languageNames: {
+        en_GB: "Angol",
+        nl_NL: "Holland",
+        hu_HU: "Magyar",
+      },
+      and: "es",
+      reconnectTo: "Ujracsatlakozas ehhez:",
+      reconnectAs: "jatekosnev:",
+      heroTitle: "Jatssz Scrabble-t Online",
+      heroSubtitleIntro: "A klasszikus szokereso jatek",
+      heroSubtitleOutro:
+        "Indits egyeduli jatekot angolul vagy hollandul, vagy hozz letre szobat es jatsz valos idoben masokkal.",
+      quickPlayTitle: "Gyors Jatek Gep Ellen",
+      quickPlayDesc: "Ugorj be azonnal egy angol vagy holland egyjatekos partiba.",
+      playNow: "Jatszom",
+      multiplayerTitle: "Tobbjatekos",
+      multiplayerDesc:
+        "Hozz letre szobat es hivd meg a barataidat, vagy csatlakozz egy nyitott jatekhoz.",
+      createRoom: "Szoba Letrehozasa",
+      roomNamePlaceholder: "Add meg a szoba nevet",
+      languageLabel: "Nyelv:",
+      playersLabel: "Jatekosok szama:",
+      twoPlayers: "2 jatekos",
+      threePlayers: "3 jatekos",
+      fourPlayers: "4 jatekos",
+      cancel: "Megse",
+      roomsTitle: "Szobak",
+      featuresTitle: "Miert Itt Jatssz?",
+      featureLanguagesTitle: "3 Nyelv",
+      featureLanguagesDesc:
+        "Teljes szotar angol, holland es magyar nyelven - egyedi betukeszlettel es pontozassal.",
+      featurePlayersTitle: "2-4 Jatekos",
+      featurePlayersDesc:
+        "Jatssz egyedul a gep ellen, vagy hozz letre szobat akar 4 jatekosnak valos idoben.",
+      featureRealtimeTitle: "Valos Ido",
+      featureRealtimeDesc:
+        "WebSocket alapu jatek - azonnali korok, elo tablafrissites es ujratoltes nelkul.",
+      joinPlaceholder: "Add meg a neved",
+      joinButton: "Csatlakozas",
+      footerCopy: "Jatssz a klasszikus szokereso jatekkal online",
+      winner: "Gyoztes",
+      winners: "Gyoztesek",
+      finalScore: "Vegso pontszam",
+      remainingLettersSingular: "betu maradt",
+      remainingLettersPlural: "betu maradt",
+      yourTurn: "Te kovetkezel!",
+      yourTurnTab: "Te Kovetkezel!",
+      ready: "Kesz",
+      change: "Csere",
+      shuffle: "Keveres",
+      last: "Utolso",
+      done: "Vege",
+    },
+  };
+
   export default {
+    components: {
+      ScrabbleBoard,
+      LetterTile,
+      RoomList,
+      PlayerTextInput,
+      SiteHeader,
+      SiteFooter,
+    },
     data() {
       return {
         name: null,
@@ -314,21 +505,22 @@
         gameStarted: false,
         gameFinished: false,
         errorMessage: "",
-        requiredPlayers: 2, // default valuee
+        requiredPlayers: 2,
         socket: null,
         letters: [],
         allLetters: [],
         board: [],
         currentTurnPlayer: "",
         remainingLetters: 0,
-        lastPacked: [], // Keep track of the last placed letters
+        lastPacked: [],
         lastPackedids: [],
         rooms: [],
-        selectedRoom: null, // ID of the selected rooms
+        selectedRoom: null,
         newRoomName: "",
         showNameInput: false,
         showWildInput: false,
         showCreateRoomInput: false,
+        uiLanguage: localStorage.getItem(UI_LANGUAGE_STORAGE_KEY) || "en_GB",
         selectedLanguage: "hu_HU",
         originalTitle: document.title,
         flashingInterval: null,
@@ -336,26 +528,29 @@
         celebrationTimer: null,
       };
     },
-    components: {
-      ScrabbleBoard,
-      LetterTile,
-      RoomList,
-      PlayerTextInput,
-      SiteHeader,
-      SiteFooter,
-    },
     computed: {
       isActivePlayer() {
         return this.currentTurnPlayer === this.name;
       },
+      pageText() {
+        return TRANSLATIONS[this.uiLanguage] || TRANSLATIONS.en_GB;
+      },
+      roomText() {
+        return TRANSLATIONS[this.selectedLanguage] || TRANSLATIONS.en_GB;
+      },
       activeRoom() {
-        return { roomName: sessionStorage.getItem("roomName") , player: sessionStorage.getItem("playerName") };
+        return {
+          roomName: sessionStorage.getItem("roomName"),
+          player: sessionStorage.getItem("playerName"),
+        };
       },
       highestScorers() {
         return this.findHighestScorers(this.scores);
       },
       winnerLabel() {
-        return this.highestScorers.length > 1 ? "Winners" : "Winner";
+        return this.highestScorers.length > 1
+          ? this.roomText.winners
+          : this.roomText.winner;
       },
       winnerScore() {
         const values = Object.values(this.scores || {});
@@ -366,18 +561,30 @@
       },
     },
     methods: {
+      setUiLanguage(language) {
+        this.uiLanguage = language;
+        localStorage.setItem(UI_LANGUAGE_STORAGE_KEY, language);
+      },
+      setRoomLanguage(language) {
+        if (!language) {
+          return;
+        }
+        this.selectedLanguage = language;
+        sessionStorage.setItem(ROOM_LANGUAGE_STORAGE_KEY, language);
+      },
       openCreateRoom() {
         this.showCreateRoomInput = true;
       },
       closeCreateRoom() {
         this.showCreateRoomInput = false;
       },
-      createRoom(bot, bot_lang = null) {
+      createRoom(bot, botLang = null) {
+        this.setRoomLanguage(bot ? botLang : this.selectedLanguage);
         this.socket.send(
           JSON.stringify({
             type: bot ? "create-solo-game" : "create-game",
             playerCnt: Number(this.requiredPlayers),
-            lang: bot ? bot_lang : this.selectedLanguage,
+            lang: this.selectedLanguage,
             name: this.newRoomName,
           }),
         );
@@ -385,6 +592,14 @@
       },
       joinGame() {
         if (this.selectedRoom) {
+          const selectedRoom = this.rooms.find(
+            (room) => room.roomId === this.selectedRoom,
+          );
+
+          if (selectedRoom) {
+            this.setRoomLanguage(selectedRoom.language);
+          }
+
           this.socket.send(
             JSON.stringify({
               type: "join",
@@ -396,19 +611,17 @@
       },
       selectRoom(id) {
         this.selectedRoom = id;
-        // console.log(this.rooms);
         const selectedRoom = this.rooms.find((room) => room.roomId === id);
 
         if (selectedRoom) {
+          this.setRoomLanguage(selectedRoom.language);
           this.showNameInput = true;
         }
       },
       confirmName(inputValue) {
-        // if (inputValue) {
         this.name = inputValue;
         this.showNameInput = false;
         this.joinGame();
-        // }
       },
       closeNameInput() {
         this.showNameInput = false;
@@ -443,9 +656,11 @@
       reconnect() {
         const storedName = sessionStorage.getItem("playerName");
         const storedRoomId = sessionStorage.getItem("roomId");
+        const storedRoomLanguage = sessionStorage.getItem(ROOM_LANGUAGE_STORAGE_KEY);
         if (storedName && storedRoomId) {
           this.name = storedName;
           this.roomId = storedRoomId;
+          this.setRoomLanguage(storedRoomLanguage || this.selectedLanguage);
           this.socket.send(
             JSON.stringify({
               type: "reconnect",
@@ -474,15 +689,13 @@
         );
       },
       highlightLastPlacedLetters() {
-        // const ids = [];
-        for (let i of this.lastPacked) {
-          this.lastPackedids.push(i.id);
+        for (let packedLetter of this.lastPacked) {
+          this.lastPackedids.push(packedLetter.id);
         }
         setTimeout(() => {
           this.lastPackedids = [];
         }, 1000);
       },
-
       findHighestScorers(scores) {
         let highestScore = -Infinity;
         let highestScorers = [];
@@ -502,21 +715,36 @@
         fetch(process.env.VUE_APP_BASE_URL.replace("ws", "http") + "/rooms")
           .then((response) => response.json())
           .then((data) => {
-            // console.log(data);
-            this.rooms = data; // Convert rooms object to array
-            // console.log(this.rooms);
+            this.rooms = data;
           })
           .catch((error) => {
             console.error("Error fetching rooms:", error);
           });
       },
+      remainingLettersLabel(count) {
+        const label =
+          count === 1
+            ? this.roomText.remainingLettersSingular
+            : this.roomText.remainingLettersPlural;
+        return `${count} ${label}`;
+      },
+      waitingTurnLabel(player) {
+        switch (this.selectedLanguage) {
+          case "nl_NL":
+            return `Wachten op ${player}...`;
+          case "hu_HU":
+            return `${player} kovetkezik...`;
+          default:
+            return `Waiting for ${player}'s turn...`;
+        }
+      },
       startFlashingTab() {
         if (!this.flashingInterval) {
           this.flashingInterval = setInterval(() => {
             document.title =
-              document.title === "Your Turn!"
+              document.title === this.roomText.yourTurnTab
                 ? this.originalTitle
-                : "Your Turn!";
+                : this.roomText.yourTurnTab;
           }, 1000);
         }
       },
@@ -541,34 +769,32 @@
           case "players":
             this.players = data.players;
             this.joined = true;
-
             break;
           case "rooms":
             this.rooms = data.rooms;
-
             break;
-
           case "new-player":
             this.name = data.name;
             sessionStorage.setItem("playerName", this.name);
             sessionStorage.setItem("roomId", data.roomId);
-              sessionStorage.setItem("roomName", data.roomName);
-            // this.fetchRooms();
+            sessionStorage.setItem("roomName", data.roomName);
+            sessionStorage.setItem(ROOM_LANGUAGE_STORAGE_KEY, this.selectedLanguage);
             break;
-
           case "start-game":
             this.gameStarted = true;
             this.roomId = data.roomId;
 
+            if (data.language) {
+              this.setRoomLanguage(data.language);
+            }
             break;
           case "end-game":
             this.gameStarted = false;
             this.gameFinished = true;
             sessionStorage.removeItem("playerName");
             sessionStorage.removeItem("roomId");
-             sessionStorage.removeItem("roomName");
-            // this.letters = data.letters;
-
+            sessionStorage.removeItem("roomName");
+            sessionStorage.removeItem(ROOM_LANGUAGE_STORAGE_KEY);
             break;
           case "turn":
             this.currentTurnPlayer = data.player;
@@ -576,9 +802,7 @@
           case "lastpacked":
             this.lastPacked = data.lastPacked;
             this.lastPackedids = [];
-            // console.log(this.lastPacked, this.board);
             break;
-
           case "player-left":
             this.players = this.players.filter(
               (player) => player !== data.name,
@@ -586,7 +810,6 @@
             break;
           case "update-board":
             this.board = data.board;
-
             break;
           case "update-letters":
             this.letters = data.letters;
@@ -598,12 +821,7 @@
             break;
           case "remaining-letters":
             this.remainingLetters = data.remainingLetters;
-
             break;
-          // case "game-created":
-          //   this.fetchRooms();
-          //   break;
-
           case "error":
             this.errorMessage = data.message;
             break;
@@ -615,11 +833,9 @@
     },
     watch: {
       rooms(newRooms) {
-        // Check if rooms array is non-empty, and no room is selected yet
         if (newRooms.length > 0 && this.selectedRoom === null) {
-          this.selectedRoom = newRooms[0].roomId; // Automatically select the first room
+          this.selectedRoom = newRooms[0].roomId;
         }
-        // If rooms become empty, set selectedRoom to null
         if (newRooms.length === 0) {
           this.selectedRoom = null;
         }
@@ -639,10 +855,11 @@
       },
     },
     created() {
+      this.setRoomLanguage(
+        sessionStorage.getItem(ROOM_LANGUAGE_STORAGE_KEY) || this.selectedLanguage,
+      );
       this.socket = new WebSocket(process.env.VUE_APP_BASE_URL);
       this.socket.onmessage = this.sockets.handleMessage.bind(this);
-
-      // this.socket.onopen = () => {};
     },
     beforeUnmount() {
       this.stopFlashingTab();

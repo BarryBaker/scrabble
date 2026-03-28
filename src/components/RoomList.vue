@@ -1,6 +1,6 @@
 <template>
   <div class="room-container">
-    <p v-if="emptyRooms.length>0"> Rooms</p>
+    <p v-if="emptyRooms.length > 0">{{ title }}</p>
     <!-- <div v-if="emptyRooms.length" class="room-header" aria-hidden="true">
       <span class="header-flag">Flag</span>
       <span class="header-name">Room Name</span>
@@ -50,6 +50,10 @@
       selectedRoom: {
         type: Number,
         default: null,
+      },
+      title: {
+        type: String,
+        default: "Rooms",
       },
     },
     methods: {

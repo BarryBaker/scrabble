@@ -6,14 +6,14 @@
         <span class="footer-name">Scrabble</span>
       </div>
       <div class="footer-links">
-        <span class="footer-link">English</span>
+        <span class="footer-link">{{ languageNames.en_GB }}</span>
         <span class="footer-sep">&middot;</span>
-        <span class="footer-link">Dutch</span>
+        <span class="footer-link">{{ languageNames.nl_NL }}</span>
         <span class="footer-sep">&middot;</span>
-        <span class="footer-link">Hungarian</span>
+        <span class="footer-link">{{ languageNames.hu_HU }}</span>
       </div>
       <div class="footer-copy">
-        &copy; {{ year }} Scrabble &mdash; Play the classic word game online
+        &copy; {{ year }} Scrabble &mdash; {{ copyText }}
       </div>
     </div>
   </footer>
@@ -22,6 +22,20 @@
 <script>
 export default {
   name: "SiteFooter",
+  props: {
+    languageNames: {
+      type: Object,
+      default: () => ({
+        en_GB: "English",
+        nl_NL: "Dutch",
+        hu_HU: "Hungarian",
+      }),
+    },
+    copyText: {
+      type: String,
+      default: "Play the classic word game online",
+    },
+  },
   computed: {
     year() {
       return new Date().getFullYear();
