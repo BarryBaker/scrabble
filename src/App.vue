@@ -24,9 +24,9 @@
             <h1 class="hero-title">Play Scrabble Online</h1>
             <p class="hero-subtitle">
               The classic word game in <strong>English</strong>,
-              <strong>Dutch</strong> and <strong>Hungarian</strong>. Start a
-              solo game in English or Dutch, or create a room and play with
-              others in real time.
+              <strong>Dutch</strong> and <strong>Hungarian</strong>. Play solo
+              against the computer or create a room and play with others in
+              real time.
             </p>
           </div>
         </section>
@@ -36,28 +36,55 @@
           <div class="section-inner">
             <h2 class="section-title">Quick Play vs Computer</h2>
             <p class="section-desc">
-              Jump straight into a solo game in English or Dutch.
+              Choose a language to start a solo game.
             </p>
             <div class="quick-play-cards">
-              <div class="qp-card" @click="createRoom(true, 'en_GB')">
-                <img
-                  src="./assets/flags/gb.png"
-                  alt="English"
-                  class="qp-flag"
-                />
+              <button
+                type="button"
+                class="qp-card"
+                @click="createRoom(true, 'en_GB')"
+              >
+                <img src="./assets/flags/gb.png" alt="" class="qp-flag" />
                 <span class="qp-lang">English</span>
-                <span class="qp-action"
+                <span class="qp-action" aria-hidden="true"
                   >Play now <i class="fas fa-arrow-right"></i
                 ></span>
-              </div>
-              <div class="qp-card" @click="createRoom(true, 'nl_NL')">
-                <img src="./assets/flags/nl.png" alt="Dutch" class="qp-flag" />
+              </button>
+              <button
+                type="button"
+                class="qp-card"
+                @click="createRoom(true, 'nl_NL')"
+              >
+                <img src="./assets/flags/nl.png" alt="" class="qp-flag" />
                 <span class="qp-lang">Dutch</span>
-                <span class="qp-action"
+                <span class="qp-action" aria-hidden="true"
                   >Play now <i class="fas fa-arrow-right"></i
                 ></span>
-              </div>
+              </button>
+              <button
+                type="button"
+                class="qp-card"
+                @click="createRoom(true, 'hu_HU')"
+              >
+                <img src="./assets/flags/hu.png" alt="" class="qp-flag" />
+                <span class="qp-lang">Hungarian</span>
+                <span class="qp-action" aria-hidden="true"
+                  >Play now <i class="fas fa-arrow-right"></i
+                ></span>
+              </button>
             </div>
+            <fieldset class="qp-difficulty">
+              <legend>Difficulty</legend>
+              <label v-for="level in ['Easy', 'Medium', 'Hard']" :key="level">
+                <input
+                  type="radio"
+                  name="quick-play-difficulty"
+                  :value="level.toLowerCase()"
+                  v-model="botDifficulty"
+                />
+                {{ level }}
+              </label>
+            </fieldset>
           </div>
         </section>
 
@@ -375,6 +402,7 @@
         showWildInput: false,
         showCreateRoomInput: false,
         selectedLanguage: "hu_HU",
+        botDifficulty: "medium",
         originalTitle: document.title,
         flashingInterval: null,
         showCelebration: false,
@@ -452,6 +480,7 @@
             type: bot ? "create-solo-game" : "create-game",
             playerCnt: Number(this.requiredPlayers),
             lang: bot ? bot_lang : this.selectedLanguage,
+            difficulty: bot ? this.botDifficulty : undefined,
             name: this.newRoomName,
           }),
         );
@@ -940,9 +969,9 @@
   /* Quick Play Cards */
   .quick-play-cards {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
-    max-width: 560px;
+    max-width: 640px;
     margin: 0 auto;
   }
 
@@ -952,6 +981,7 @@
     align-items: center;
     gap: 10px;
     padding: 28px 16px;
+    font: inherit;
     border-radius: 16px;
     background: rgba(30, 41, 59, 0.7);
     border: 1px solid rgba(148, 163, 184, 0.1);
@@ -960,7 +990,8 @@
     text-align: center;
   }
 
-  .qp-card:hover {
+  .qp-card:hover,
+  .qp-card:focus-visible {
     border-color: rgba(245, 158, 11, 0.45);
     background: rgba(30, 41, 59, 0.9);
     transform: translateY(-3px);
@@ -991,8 +1022,36 @@
     transition: opacity 0.2s;
   }
 
-  .qp-card:hover .qp-action {
+  .qp-card:hover .qp-action,
+  .qp-card:focus-visible .qp-action {
     opacity: 1;
+  }
+
+  .qp-difficulty {
+    width: fit-content;
+    margin: 16px auto 0;
+    padding: 0;
+    border: 0;
+    color: #cbd5e1;
+    font-size: 13px;
+  }
+
+  .qp-difficulty legend {
+    margin: 0 auto;
+    color: #94a3b8;
+  }
+
+  .qp-difficulty label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 8px;
+    cursor: pointer;
+  }
+
+  .qp-difficulty input {
+    margin: 0;
+    accent-color: #f59e0b;
   }
 
   /* Multiplayer Section */
@@ -1443,10 +1502,6 @@
   }
 
   @media (min-width: 633px) and (max-width: 768px) {
-    .quick-play-cards {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .features-grid {
       grid-template-columns: repeat(3, 1fr);
     }
