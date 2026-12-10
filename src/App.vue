@@ -758,11 +758,11 @@
           this.stopFlashingTab();
         }
       },
-      gameOn(newValue) {
-        if (!newValue) {
-          this.triggerWinnerCelebration();
-        }
-      },
+      // gameOn(newValue) {
+      //   if (!newValue) {
+      //     this.triggerWinnerCelebration();
+      //   }
+      // },
     },
     created() {
       this.initSocket();
