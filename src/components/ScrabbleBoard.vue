@@ -432,6 +432,7 @@
     font-weight: 600;
     display: flex;
     justify-content: space-between;
+    gap: 4px;
     padding: 10px 16px;
     background: rgba(67, 92, 132, 0.7);
     border: 1px solid rgba(148, 163, 184, 0.1);

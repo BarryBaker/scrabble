@@ -309,52 +309,48 @@
           </div>
         </div>
         <div class="actions">
-          <div>
-            <button
-              v-if="isActivePlayer && gameOn"
-              @click="passTurn"
-              class="btn btn-control btn-pass"
-            >
-              <i class="fas fa-check"></i> Ready
-            </button>
-            <button
-              v-if="isActivePlayer && gameOn"
-              @click="cancelTurn"
-              class="btn btn-control btn-cancel"
-            >
-              <i class="fas fa-times"></i> Cancel
-            </button>
-            <button
-              v-if="isActivePlayer && gameOn"
-              @click="changeAllLetters"
-              class="btn btn-control btn-change"
-            >
-              <i class="fas fa-exchange-alt"></i> Change
-            </button>
-            <button
-              v-if="isActivePlayer && gameOn"
-              @click="shuffle"
-              class="btn btn-control btn-shuffle"
-            >
-              <i class="fas fa-random"></i> Shuffle
-            </button>
-            <button
-              v-if="gameOn"
-              @click="highlightLastPlacedLetters"
-              class="btn btn-control btn-highlight"
-            >
-              <i class="fas fa-highlighter"></i> Last
-            </button>
-          </div>
-          <div>
-            <button
-              v-if="isActivePlayer && gameOn && remainingLetters === 0"
-              @click="surrender"
-              class="btn btn-control btn-surrender"
-            >
-              <i class="fas fa-stop"></i> Done
-            </button>
-          </div>
+          <button
+            v-if="isActivePlayer && gameOn"
+            @click="passTurn"
+            class="btn btn-control btn-pass"
+          >
+            <i class="fas fa-check"></i> Ready
+          </button>
+          <button
+            v-if="isActivePlayer && gameOn"
+            @click="cancelTurn"
+            class="btn btn-control btn-cancel"
+          >
+            <i class="fas fa-times"></i> Cancel
+          </button>
+          <button
+            v-if="isActivePlayer && gameOn"
+            @click="changeAllLetters"
+            class="btn btn-control btn-change"
+          >
+            <i class="fas fa-exchange-alt"></i> Change
+          </button>
+          <button
+            v-if="isActivePlayer && gameOn"
+            @click="shuffle"
+            class="btn btn-control btn-shuffle"
+          >
+            <i class="fas fa-random"></i> Shuffle
+          </button>
+          <button
+            v-if="gameOn"
+            @click="highlightLastPlacedLetters"
+            class="btn btn-control btn-highlight"
+          >
+            <i class="fas fa-highlighter"></i> Last
+          </button>
+          <button
+            v-if="isActivePlayer && gameOn && remainingLetters === 0"
+            @click="surrender"
+            class="btn btn-control btn-surrender"
+          >
+            <i class="fas fa-stop"></i> Done
+          </button>
         </div>
       </div>
     </div>
@@ -854,10 +850,11 @@
 
   @media (max-width: 632px) {
     :root {
-      --cell-size: calc((100vw - 16px) / 15);
+      /* Leave room for 14 column gaps and the board and table borders. */
+      --cell-size: calc((100vw - 18px) / 15);
       --cell-font: clamp(5px, 1.4vw, 9px);
       --cell-radius: 2px;
-      --board-tile-size: calc((100vw - 16px) / 15 - 2px);
+      --board-tile-size: calc(var(--cell-size) - 2px);
       --board-tile-font: clamp(11px, 2.6vw, 17px);
       --board-tile-radius: 2px;
       --hand-tile-size: clamp(32px, 8vw, 50px);
@@ -867,6 +864,11 @@
       --board-padding: 4px;
       --board-radius: 10px;
       --table-padding: 12px;
+    }
+
+    .table-container {
+      width: 100vw;
+      overflow-wrap: anywhere;
     }
   }
 
