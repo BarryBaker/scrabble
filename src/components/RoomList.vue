@@ -55,7 +55,7 @@
         default: () => [],
       },
       selectedRoom: {
-        type: Number,
+        type: [String, Number],
         default: null,
       },
       registered: {
@@ -63,7 +63,7 @@
         default: false,
       },
       registeredRoomId: {
-        type: Number,
+        type: [String, Number],
         default: null,
       },
     },
