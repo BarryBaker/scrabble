@@ -1,13 +1,29 @@
 <template>
   <div id="app">
-    <div v-if="!socketConnected">Connecting...</div>
+    <MessageBubble ref="messageBubble" />
+    <AuthDialog
+      v-if="authMode"
+      :mode="authMode"
+      :busy="authPending === authMode"
+      :connected="socketConnected"
+      :error="authError"
+      @dismiss="closeAuthDialog"
+      @submit="submitAuth"
+    />
+    <div v-if="!socketConnected || reconnecting" role="status">Connecting...</div>
     <div v-else>
       <div v-if="!showGame" class="landing-page">
-        <SiteHeader />
+        <SiteHeader
+          :user="connectionUser"
+          :auth-busy="authPending !== null"
+          @sign-up="openAuthDialog('sign-up')"
+          @log-in="openAuthDialog('log-in')"
+          @log-out="sendAuthRequest('log-out')"
+        />
 
         <!-- Reconnect banner -->
         <div
-          v-if="activeRoom.roomName && activeRoom.player"
+          v-if="activeRoom?.roomName"
           class="reconnect-banner"
         >
           <div class="reconnect-inner">
@@ -25,8 +41,8 @@
             <p class="hero-subtitle">
               The classic word game in <strong>English</strong>,
               <strong>Dutch</strong> and <strong>Hungarian</strong>. Play solo
-              against the computer or create a room and play with others in
-              real time.
+              against the computer or create a room and play with others in real
+              time.
             </p>
           </div>
         </section>
@@ -35,9 +51,7 @@
         <section class="section quick-play-section">
           <div class="section-inner">
             <h2 class="section-title">Quick Play vs Computer</h2>
-            <p class="section-desc">
-              Choose a language to start a solo game.
-            </p>
+            <p class="section-desc">Choose a language to start a solo game.</p>
             <div class="quick-play-cards">
               <button
                 type="button"
@@ -96,15 +110,21 @@
               Create a room and invite friends, or join an open game.
             </p>
             <div class="mp-actions">
-              <button @click="openCreateRoom" class="btn btn-create-room">
+              <button
+                type="button"
+                @click="openCreateRoom"
+                class="btn btn-create-room"
+              >
                 <i class="fas fa-plus"></i> Create Room
               </button>
             </div>
             <div v-if="showCreateRoomInput" class="create-room-overlay">
               <div class="create-room-container">
                 <input
-                  v-model="newRoomName"
-                  placeholder="Enter Room Name"
+                  v-if="!isRegisteredUser"
+                  v-model.trim="newScreenName"
+                  :placeholder="screenNamePlaceholder"
+                  aria-label="Screen name"
                   class="input-field"
                 />
                 <div class="form-group">
@@ -238,9 +258,9 @@
 
         <!-- Modals (keep outside sections) -->
         <PlayerTextInput
-          v-if="showNameInput"
+          v-if="showNameInput && !isRegisteredUser"
           :visible="showNameInput"
-          placeholder="Enter your name"
+          :placeholder="screenNamePlaceholder"
           buttonText="Join"
           @confirm="confirmName"
           @cancel="closeNameInput"
@@ -309,52 +329,48 @@
           </div>
         </div>
         <div class="actions">
-          <div>
-            <button
-              v-if="isActivePlayer && gameOn"
-              @click="passTurn"
-              class="btn btn-control btn-pass"
-            >
-              <i class="fas fa-check"></i> Ready
-            </button>
-            <button
-              v-if="isActivePlayer && gameOn"
-              @click="cancelTurn"
-              class="btn btn-control btn-cancel"
-            >
-              <i class="fas fa-times"></i> Cancel
-            </button>
-            <button
-              v-if="isActivePlayer && gameOn"
-              @click="changeAllLetters"
-              class="btn btn-control btn-change"
-            >
-              <i class="fas fa-exchange-alt"></i> Change
-            </button>
-            <button
-              v-if="isActivePlayer && gameOn"
-              @click="shuffle"
-              class="btn btn-control btn-shuffle"
-            >
-              <i class="fas fa-random"></i> Shuffle
-            </button>
-            <button
-              v-if="gameOn"
-              @click="highlightLastPlacedLetters"
-              class="btn btn-control btn-highlight"
-            >
-              <i class="fas fa-highlighter"></i> Last
-            </button>
-          </div>
-          <div>
-            <button
-              v-if="isActivePlayer && gameOn && remainingLetters === 0"
-              @click="surrender"
-              class="btn btn-control btn-surrender"
-            >
-              <i class="fas fa-stop"></i> Done
-            </button>
-          </div>
+          <button
+            v-if="isActivePlayer && gameOn"
+            @click="passTurn"
+            class="btn btn-control btn-pass"
+          >
+            <i class="fas fa-check"></i> Ready
+          </button>
+          <button
+            v-if="isActivePlayer && gameOn"
+            @click="cancelTurn"
+            class="btn btn-control btn-cancel"
+          >
+            <i class="fas fa-times"></i> Cancel
+          </button>
+          <button
+            v-if="isActivePlayer && gameOn"
+            @click="changeAllLetters"
+            class="btn btn-control btn-change"
+          >
+            <i class="fas fa-exchange-alt"></i> Change
+          </button>
+          <button
+            v-if="isActivePlayer && gameOn"
+            @click="shuffle"
+            class="btn btn-control btn-shuffle"
+          >
+            <i class="fas fa-random"></i> Shuffle
+          </button>
+          <button
+            v-if="gameOn"
+            @click="highlightLastPlacedLetters"
+            class="btn btn-control btn-highlight"
+          >
+            <i class="fas fa-highlighter"></i> Last
+          </button>
+          <button
+            v-if="isActivePlayer && gameOn && remainingLetters === 0"
+            @click="surrender"
+            class="btn btn-control btn-surrender"
+          >
+            <i class="fas fa-stop"></i> Done
+          </button>
         </div>
       </div>
     </div>
@@ -366,20 +382,44 @@
   import LetterTile from "./components/LetterTile.vue";
   import RoomList from "./components/RoomList.vue";
   import PlayerTextInput from "./components/PlayerTextInput.vue";
+  import AuthDialog from "./components/AuthDialog.vue";
+  import MessageBubble from "./components/MessageBubble.vue";
   import SiteHeader from "./components/SiteHeader.vue";
   import SiteFooter from "./components/SiteFooter.vue";
 
   import "@fortawesome/fontawesome-free/css/all.css";
   import "@fortawesome/fontawesome-free/js/all.js";
 
+  const SESSION_TOKEN_KEY = "scrabbleSessionToken";
+  const GUEST_ROOM_TOKEN_KEY = "scrabbleGuestRoomToken";
+
   export default {
     data() {
+      let activeRoom = null;
+      let authToken = null;
+      try {
+        authToken = sessionStorage.getItem(SESSION_TOKEN_KEY);
+        const player = sessionStorage.getItem("playerName");
+        const roomId = sessionStorage.getItem("roomId");
+        if (player && roomId) {
+          activeRoom = {
+            player,
+            roomId,
+            roomName: sessionStorage.getItem("roomName"),
+            guestToken: sessionStorage.getItem(GUEST_ROOM_TOKEN_KEY) ?? undefined,
+          };
+        }
+      } catch {
+        // A browser can disable session storage. The lobby is still available.
+      }
+
       return {
         name: null,
         registered: false,
         showGame: false,
         roomId: null,
         roomName: null,
+        activeRoom,
         players: [],
         scores: [],
         gameOn: false,
@@ -388,6 +428,7 @@
         requiredPlayers: 2, // default valuee
         socket: null,
         socketConnected: false,
+        reconnecting: false,
         letters: [],
         allLetters: [],
         board: [],
@@ -397,7 +438,12 @@
         lastPackedids: [],
         rooms: [],
         selectedRoom: null, // ID of the selected rooms
-        newRoomName: "",
+        newScreenName: "",
+        connectionUser: null,
+        authToken,
+        authMode: null,
+        authPending: null,
+        authError: "",
         showNameInput: false,
         showWildInput: false,
         showCreateRoomInput: false,
@@ -416,21 +462,26 @@
       LetterTile,
       RoomList,
       PlayerTextInput,
+      AuthDialog,
+      MessageBubble,
       SiteHeader,
       SiteFooter,
     },
     computed: {
+      isRegisteredUser() {
+        return this.connectionUser?.type === "registered";
+      },
+      screenNamePlaceholder() {
+        const defaultName = this.connectionUser?.username;
+        return defaultName
+          ? `Screen name (${defaultName})`
+          : "Screen name (optional)";
+      },
       isActivePlayer() {
         return this.currentTurnPlayer === this.name;
       },
       playerName() {
-        return this.name || sessionStorage.getItem("playerName") || "Player";
-      },
-      activeRoom() {
-        return {
-          roomName: sessionStorage.getItem("roomName"),
-          player: sessionStorage.getItem("playerName"),
-        };
+        return this.name || this.activeRoom?.player || "Player";
       },
       highestScorers() {
         return this.findHighestScorers(this.scores);
@@ -448,40 +499,130 @@
     },
     methods: {
       initSocket() {
+        if (
+          this.socket?.readyState === WebSocket.CONNECTING ||
+          this.socket?.readyState === WebSocket.OPEN
+        ) return;
+
         if (this.socket) {
+          this.socket.onmessage = null;
+          this.socket.onclose = null;
+          this.socket.onerror = null;
           this.socket.close();
         }
-        this.socket = new WebSocket(process.env.VUE_APP_BASE_URL);
-        this.socketConnected = this.socket.readyState === WebSocket.OPEN;
+        this.socketConnected = false;
+        this.reconnecting = false;
+        const url = new URL(process.env.VUE_APP_BASE_URL);
+        if (process.env.NODE_ENV === "development" && url.hostname === "localhost") {
+          url.hostname = "127.0.0.1";
+        }
+        this.socket = new WebSocket(url);
         this.socket.onmessage = this.sockets.handleMessage.bind(this);
-        this.socket.onopen = () => this.onSocketOpen();
         this.socket.onclose = () => this.onSocketClose();
-        this.socket.onerror = () => this.onSocketError();
+        this.socket.onerror = () => this.onSocketClose();
       },
-      onSocketOpen() {
-        this.socketConnected = true;
+      onSocketReady() {
+        if (this.registered && !this.showGame) this.exitFinishedGame();
         this.reconnect();
+        this.socketConnected = true;
       },
       onSocketClose() {
         this.socketConnected = false;
+        this.authPending = null;
+        if (this.authMode) {
+          this.authError = "The connection was lost. Try again when reconnected.";
+        }
       },
-      onSocketError() {
-        this.socketConnected = false;
+      openAuthDialog(mode) {
+        this.authError = "";
+        this.authMode = mode;
+      },
+      closeAuthDialog() {
+        if (this.authPending === this.authMode) return;
+        this.authMode = null;
+      },
+      submitAuth(fields) {
+        this.authError = "";
+        this.sendAuthRequest(this.authMode, fields);
+      },
+      sendAuthRequest(action, fields = {}) {
+        if (this.authPending || this.socket?.readyState !== WebSocket.OPEN) return;
+
+        this.authPending = action;
+        this.socket.send(JSON.stringify({ type: action, ...fields }));
+      },
+      setAuthToken(token) {
+        this.authToken = token;
+        try {
+          if (token) sessionStorage.setItem(SESSION_TOKEN_KEY, token);
+          else sessionStorage.removeItem(SESSION_TOKEN_KEY);
+        } catch {
+          // The session stays in memory if the browser blocks storage.
+        }
+      },
+      handleAuthSuccess({ action, user, token }) {
+        if (action !== "log-out" && action !== this.authPending) return;
+
+        if (action === this.authPending) this.authPending = null;
+        this.connectionUser = user ?? null;
+        if (action === "log-out") {
+          this.setAuthToken(null);
+        } else if (token) {
+          this.setAuthToken(token);
+        }
+
+        if (action === "resume-session") {
+          this.onSocketReady();
+        } else if (action === "sign-up" || action === "log-in") {
+          this.closeAuthDialog();
+        }
+      },
+      handleAuthError({ action, message, code }) {
+        if (action !== this.authPending) return;
+
+        this.authPending = null;
+        if (action === "resume-session") {
+          if (code === "invalid-session") this.setAuthToken(null);
+          this.onSocketReady();
+        } else if (this.authMode) {
+          this.authError = message;
+        } else {
+          this.$refs.messageBubble.show(message);
+        }
+      },
+      guestScreenName(inputName) {
+        if (this.isRegisteredUser) return undefined;
+
+        return inputName?.trim() || undefined;
+      },
+      canCreateRoom() {
+        if (!this.registered) return true;
+
+        this.$refs.messageBubble.show(
+          "Leave your current room before creating a new one.",
+        );
+        return false;
       },
       openCreateRoom() {
+        if (!this.canCreateRoom()) return;
+
+        this.newScreenName = "";
+        this.errorMessage = "";
         this.showCreateRoomInput = true;
       },
       closeCreateRoom() {
         this.showCreateRoomInput = false;
       },
-      createRoom(bot, bot_lang = null) {
+      createRoom(bot, botLanguage = null) {
+        if (!this.canCreateRoom()) return;
+
         this.socket.send(
           JSON.stringify({
             type: bot ? "create-solo-game" : "create-game",
             playerCnt: Number(this.requiredPlayers),
-            lang: bot ? bot_lang : this.selectedLanguage,
+            lang: bot ? botLanguage : this.selectedLanguage,
             difficulty: bot ? this.botDifficulty : undefined,
-            name: this.newRoomName,
+            screenName: this.guestScreenName(bot ? undefined : this.newScreenName),
           }),
         );
         this.showCreateRoomInput = false;
@@ -491,27 +632,33 @@
           this.socket.send(
             JSON.stringify({
               type: "join",
-              name: inputName,
+              screenName: this.guestScreenName(inputName),
               roomId: this.selectedRoom,
             }),
           );
         }
       },
       selectRoom(id) {
-        this.selectedRoom = id;
-        // console.log(this.rooms);
-        const selectedRoom = this.rooms.find((room) => room.roomId === id);
+        if (this.registered) {
+          this.$refs.messageBubble.show(
+            this.roomId === id
+              ? "You are already in this table."
+              : "Leave your current room before joining another one.",
+          );
+          return;
+        }
+        if (!this.rooms.some((room) => room.roomId === id)) return;
 
-        if (selectedRoom && !this.registered) {
+        this.selectedRoom = id;
+        if (this.isRegisteredUser) {
+          this.joinGame();
+        } else {
           this.showNameInput = true;
         }
       },
       confirmName(inputValue) {
-        // if (inputValue) {
-        // this.name = inputValue;
         this.showNameInput = false;
         this.joinGame(inputValue);
-        // }
       },
       closeNameInput() {
         this.showNameInput = false;
@@ -525,14 +672,34 @@
         this.exitFinishedGame();
       },
       exitFinishedGame() {
-        sessionStorage.removeItem("roomId");
-        sessionStorage.removeItem("roomName");
-        sessionStorage.removeItem("playerName");
+        this.saveActiveRoom(null);
+        this.reconnecting = false;
         this.registered = false;
         this.roomId = null;
         this.roomName = null;
         this.name = null;
         this.showGame = false;
+      },
+      saveActiveRoom(room) {
+        this.activeRoom = room;
+        try {
+          if (room?.guestToken) {
+            sessionStorage.setItem(GUEST_ROOM_TOKEN_KEY, room.guestToken);
+          } else {
+            sessionStorage.removeItem(GUEST_ROOM_TOKEN_KEY);
+          }
+          if (room) {
+            sessionStorage.setItem("playerName", room.player);
+            sessionStorage.setItem("roomId", room.roomId);
+            sessionStorage.setItem("roomName", room.roomName);
+          } else {
+            sessionStorage.removeItem("playerName");
+            sessionStorage.removeItem("roomId");
+            sessionStorage.removeItem("roomName");
+          }
+        } catch {
+          // Keep the current room in memory when session storage is unavailable.
+        }
       },
       passTurn() {
         this.socket.send(
@@ -562,19 +729,15 @@
         );
       },
       reconnect() {
-        const storedName = sessionStorage.getItem("playerName");
-        const storedRoomId = sessionStorage.getItem("roomId");
-        if (storedName && storedRoomId) {
-          this.name = storedName;
-          this.roomId = storedRoomId;
-          this.socket.send(
-            JSON.stringify({
-              type: "reconnect",
-              player: this.name,
-              roomId: this.roomId,
-            }),
-          );
-        }
+        if (!this.activeRoom || this.reconnecting) return;
+
+        const { player, roomId, guestToken } = this.activeRoom;
+        this.name = player;
+        this.roomId = roomId;
+        this.reconnecting = true;
+        this.socket.send(
+          JSON.stringify({ type: "reconnect", player, roomId, guestToken }),
+        );
       },
       changeAllLetters() {
         this.socket.send(
@@ -685,6 +848,7 @@
 
           case "registered":
             this.registered = true;
+            this.selectedRoom = data.roomId;
             this.roomId = data.roomId;
             this.roomName = data.roomName;
             this.name = data.name;
@@ -694,26 +858,34 @@
 
           case "new-player":
             this.name = data.name;
-            sessionStorage.setItem("playerName", this.name);
-            sessionStorage.setItem("roomId", data.roomId);
-            sessionStorage.setItem("roomName", data.roomName);
+            this.saveActiveRoom({
+              player: data.name,
+              roomId: String(data.roomId),
+              roomName: data.roomName,
+              guestToken: data.guestToken,
+            });
             // this.fetchRooms();
             break;
 
           case "start-game":
+            this.registered = true;
             this.gameOn = true;
             this.showGame = true;
             this.roomId = data.roomId;
             this.roomCanceled = false;
             this.roomCanceledPlayerName = "";
+            this.reconnecting = false;
+
+            break;
+
+          case "failed-to-reconnect":
+            if (this.reconnecting) this.exitFinishedGame();
 
             break;
           case "end-game":
             this.gameOn = false;
 
-            sessionStorage.removeItem("playerName");
-            sessionStorage.removeItem("roomId");
-            sessionStorage.removeItem("roomName");
+            this.saveActiveRoom(null);
             // this.letters = data.letters;
 
             break;
@@ -722,9 +894,7 @@
             this.roomCanceled = true;
             this.roomCanceledPlayerName = data.playerName || "A player";
 
-            sessionStorage.removeItem("playerName");
-            sessionStorage.removeItem("roomId");
-            sessionStorage.removeItem("roomName");
+            this.saveActiveRoom(null);
             // this.letters = data.letters;
 
             break;
@@ -761,9 +931,27 @@
 
           case "error":
             this.errorMessage = data.message;
+            this.reconnecting = false;
+            break;
+          case "room-error":
+            this.$refs.messageBubble.show(data.message);
             break;
           case "connection-success":
-            console.log("connected");
+            this.connectionUser = data.user ?? null;
+            if (this.authToken) {
+              this.sendAuthRequest("resume-session", { token: this.authToken });
+            } else {
+              this.onSocketReady();
+            }
+            break;
+          case "auth-success":
+            this.handleAuthSuccess(data);
+            break;
+          case "auth-error":
+            this.handleAuthError(data);
+            break;
+          case "user-updated":
+            this.connectionUser = data.user ?? null;
             break;
         }
       },
@@ -854,10 +1042,11 @@
 
   @media (max-width: 632px) {
     :root {
-      --cell-size: calc((100vw - 16px) / 15);
+      /* Leave room for 14 column gaps and the board and table borders. */
+      --cell-size: calc((100vw - 18px) / 15);
       --cell-font: clamp(5px, 1.4vw, 9px);
       --cell-radius: 2px;
-      --board-tile-size: calc((100vw - 16px) / 15 - 2px);
+      --board-tile-size: calc(var(--cell-size) - 2px);
       --board-tile-font: clamp(11px, 2.6vw, 17px);
       --board-tile-radius: 2px;
       --hand-tile-size: clamp(32px, 8vw, 50px);
@@ -867,6 +1056,11 @@
       --board-padding: 4px;
       --board-radius: 10px;
       --table-padding: 12px;
+    }
+
+    .table-container {
+      width: 100vw;
+      overflow-wrap: anywhere;
     }
   }
 

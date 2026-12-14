@@ -7,7 +7,13 @@
         :class="['player-slot', `player-slot-${index + 1}`]"
       >
         <div v-if="slot" class="player">
-          <div class="player-name">{{ slot.name }}</div>
+          <div
+            class="player-name"
+            :class="{ 'player-name-long': slot.name.length > 10 }"
+            :title="slot.name"
+          >
+            {{ slot.name }}
+          </div>
           <div class="player-score">{{ scores[slot.name] }}</div>
         </div>
       </div>
@@ -123,7 +129,7 @@
       socket: Object,
       socketConnected: Boolean,
       lastPackedids: Array,
-      roomId: Number,
+      roomId: [String, Number],
       gameOn: Boolean,
     },
     data() {
@@ -432,6 +438,7 @@
     font-weight: 600;
     display: flex;
     justify-content: space-between;
+    gap: 4px;
     padding: 10px 16px;
     background: rgba(67, 92, 132, 0.7);
     border: 1px solid rgba(148, 163, 184, 0.1);
@@ -452,6 +459,29 @@
     color: #a78bfa;
     font-weight: 700;
     font-size: 16px;
+  }
+
+  @media (max-width: 632px) {
+    .player {
+      font-size: 11px;
+    }
+
+    .player-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .player-name-long {
+      font-size: 9px;
+    }
+
+    .player-score {
+      flex-shrink: 0;
+      font-size: 12px;
+      white-space: nowrap;
+    }
   }
 
   .board {
