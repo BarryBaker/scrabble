@@ -7,7 +7,13 @@
         :class="['player-slot', `player-slot-${index + 1}`]"
       >
         <div v-if="slot" class="player">
-          <div class="player-name">{{ slot.name }}</div>
+          <div
+            class="player-name"
+            :class="{ 'player-name-long': slot.name.length > 10 }"
+            :title="slot.name"
+          >
+            {{ slot.name }}
+          </div>
           <div class="player-score">{{ scores[slot.name] }}</div>
         </div>
       </div>
@@ -453,6 +459,29 @@
     color: #a78bfa;
     font-weight: 700;
     font-size: 16px;
+  }
+
+  @media (max-width: 632px) {
+    .player {
+      font-size: 11px;
+    }
+
+    .player-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .player-name-long {
+      font-size: 9px;
+    }
+
+    .player-score {
+      flex-shrink: 0;
+      font-size: 12px;
+      white-space: nowrap;
+    }
   }
 
   .board {
