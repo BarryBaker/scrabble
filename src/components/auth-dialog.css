@@ -1,0 +1,105 @@
+.auth-dialog {
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  padding: clamp(18px, 5vw, 28px);
+  overflow: auto;
+  border: 1px solid #475569;
+  border-radius: 18px;
+  background: #1e293b;
+  color: #e2e8f0;
+  color-scheme: dark;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.auth-dialog::backdrop {
+  background: rgba(2, 6, 23, 0.75);
+}
+
+.auth-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.auth-heading h2 {
+  margin: 0;
+  color: #f8fafc;
+  font-size: 24px;
+}
+
+.auth-close {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #475569;
+  border-radius: 8px;
+  background: #0f172a;
+  color: inherit;
+  font: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.auth-close:hover:not(:disabled) {
+  background: #334155;
+}
+
+.auth-close:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.auth-form {
+  display: grid;
+  gap: 6px;
+}
+
+.auth-form label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.auth-form label:not(:first-child) {
+  margin-top: 10px;
+}
+
+.auth-form input,
+.auth-form select {
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #475569;
+  border-radius: 9px;
+  background: #0f172a;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 16px;
+}
+
+.auth-form input:focus,
+.auth-form select:focus {
+  outline: 2px solid #818cf8;
+  outline-offset: 1px;
+}
+
+.auth-help,
+.auth-error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.auth-help {
+  color: #cbd5e1;
+}
+
+.auth-error {
+  margin-top: 6px;
+  color: #fda4af;
+}
+
+.auth-form button[type="submit"] {
+  margin-top: 12px;
+}

@@ -15,7 +15,7 @@
     @touchend="handleTouchEnd"
   >
     <span class="letter">{{ letter }}</span>
-    <span class="points">{{ points }}</span>
+    <span v-if="points != null" class="points">{{ points }}</span>
   </div>
 </template>
 
@@ -34,7 +34,7 @@
       },
       points: {
         type: Number,
-        required: true,
+        default: null,
       },
       confirmed: {
         type: Boolean,

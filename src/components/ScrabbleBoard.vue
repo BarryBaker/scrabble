@@ -1,5 +1,5 @@
 <template>
-  <div class="player-container">
+  <div v-if="!readOnly || players.length" class="player-container">
     <div class="player-grid">
       <div
         v-for="(slot, index) in playerGridSlots"
@@ -18,7 +18,7 @@
         </div>
       </div>
     </div>
-    <div class="player-controls">
+    <div v-if="!readOnly" class="player-controls">
       <button class="leave-room-btn" @click="handleTopAction">
         {{ !gameOn ? "Exit game" : "Leave room" }}
       </button>
@@ -37,7 +37,7 @@
         ]"
         :data-row-index="rowIndex"
         :data-col-index="colIndex"
-        @dragover.prevent="handleDragOver(rowIndex, colIndex)"
+        @dragover="handleDragOver($event, rowIndex, colIndex)"
         @drop="handleDrop($event, rowIndex, colIndex)"
         @touchdrop="handleTouchDrop($event, rowIndex, colIndex)"
       >
@@ -131,6 +131,7 @@
       lastPackedids: Array,
       roomId: [String, Number],
       gameOn: Boolean,
+      readOnly: Boolean,
     },
     data() {
       return {
@@ -192,10 +193,13 @@
         this.dropTarget.rowIndex = null;
         this.dropTarget.colIndex = null;
       },
-      handleDragOver(rowIndex, colIndex) {
+      handleDragOver(event, rowIndex, colIndex) {
+        if (this.readOnly) return;
+        event.preventDefault();
         this.setDropTarget(rowIndex, colIndex);
       },
       handleTouchDragOver(event) {
+        if (this.readOnly) return;
         const cellElement = event.detail?.cellElement;
         if (!cellElement) {
           this.clearDropTarget();
@@ -299,6 +303,7 @@
         }
       },
       handleDrop(event, rowIndex, colIndex) {
+        if (this.readOnly) return;
         this.clearDropTarget();
         const id = event.dataTransfer.getData("id");
         const isWild = event.dataTransfer.getData("isWild") === "true";
@@ -329,6 +334,7 @@
         // Emit the updated cell information to the parent component
       },
       handleTouchDrop(event, rowIndex, colIndex) {
+        if (this.readOnly) return;
         this.clearDropTarget();
         // Get drag data from the custom event detail
         const dragData = event.detail?.dragData;

@@ -10,22 +10,55 @@
       @dismiss="closeAuthDialog"
       @submit="submitAuth"
     />
-    <div v-if="!socketConnected || reconnecting" role="status">Connecting...</div>
-    <div v-else>
-      <div v-if="!showGame" class="landing-page">
+    <AccountSettingsDialog
+      v-if="settingsOpen && isRegisteredUser"
+      :username="connectionUser.username"
+      :busy="authPending === 'update-account'"
+      :connected="socketConnected"
+      :error="authError"
+      @dismiss="closeSettings"
+      @submit="submitSettings"
+    />
+    <div v-if="!socketConnected || reconnecting" role="status">
+      Connecting...
+    </div>
+    <div v-else :class="{ 'account-shell': showAccount }">
+      <template v-if="showAccount">
+        <AccountView
+          v-show="!replayGame"
+          :username="connectionUser.username"
+          :busy="authPending !== null"
+          @back="returnTo('')"
+          @settings="openSettings"
+          @log-out="sendAuthRequest('log-out')"
+        >
+          <AccountGameHistory
+            :games="gameHistory ?? undefined"
+            :loading="gameHistory === null && !gameHistoryError"
+            :error="gameHistoryError"
+            @request-games="requestGameHistory"
+            @select-game="openReplay"
+          />
+        </AccountView>
+        <ReplayView
+          v-if="replayGame"
+          :game="replayGame"
+          :moves="replayMoves"
+          :error="replayError"
+          @quit="quitReplay"
+        />
+      </template>
+      <div v-else-if="!showGame" class="landing-page">
         <SiteHeader
           :user="connectionUser"
           :auth-busy="authPending !== null"
           @sign-up="openAuthDialog('sign-up')"
           @log-in="openAuthDialog('log-in')"
-          @log-out="sendAuthRequest('log-out')"
+          @account="navigateToAccount"
         />
 
         <!-- Reconnect banner -->
-        <div
-          v-if="activeRoom?.roomName"
-          class="reconnect-banner"
-        >
+        <div v-if="activeRoom?.roomName" class="reconnect-banner">
           <div class="reconnect-inner">
             <button @click="reconnect" class="btn btn-reconnect">
               <i class="fas fa-sync-alt"></i> Reconnect to
@@ -383,6 +416,10 @@
   import RoomList from "./components/RoomList.vue";
   import PlayerTextInput from "./components/PlayerTextInput.vue";
   import AuthDialog from "./components/AuthDialog.vue";
+  import AccountSettingsDialog from "./components/AccountSettingsDialog.vue";
+  import AccountView from "./components/AccountView.vue";
+  import AccountGameHistory from "./components/AccountGameHistory.vue";
+  import ReplayView from "./components/ReplayView.vue";
   import MessageBubble from "./components/MessageBubble.vue";
   import SiteHeader from "./components/SiteHeader.vue";
   import SiteFooter from "./components/SiteFooter.vue";
@@ -392,6 +429,16 @@
 
   const SESSION_TOKEN_KEY = "scrabbleSessionToken";
   const GUEST_ROOM_TOKEN_KEY = "scrabbleGuestRoomToken";
+  const ACCOUNT_ROUTE = "#/account";
+  const REPLAY_ROUTE = `${ACCOUNT_ROUTE}/replay/`;
+
+  function isAccountRoute(hash) {
+    return hash === ACCOUNT_ROUTE || hash.startsWith(REPLAY_ROUTE);
+  }
+
+  function replayRoute(game) {
+    return `${REPLAY_ROUTE}${encodeURIComponent(game.id)}`;
+  }
 
   export default {
     data() {
@@ -406,7 +453,8 @@
             player,
             roomId,
             roomName: sessionStorage.getItem("roomName"),
-            guestToken: sessionStorage.getItem(GUEST_ROOM_TOKEN_KEY) ?? undefined,
+            guestToken:
+              sessionStorage.getItem(GUEST_ROOM_TOKEN_KEY) ?? undefined,
           };
         }
       } catch {
@@ -444,6 +492,14 @@
         authMode: null,
         authPending: null,
         authError: "",
+        accountPath: "",
+        settingsOpen: false,
+        gameHistory: null,
+        gameHistoryError: "",
+        gameHistoryRequestId: 0,
+        gameMovesRequestId: 0,
+        replayMoves: null,
+        replayError: "",
         showNameInput: false,
         showWildInput: false,
         showCreateRoomInput: false,
@@ -463,6 +519,10 @@
       RoomList,
       PlayerTextInput,
       AuthDialog,
+      AccountSettingsDialog,
+      AccountView,
+      AccountGameHistory,
+      ReplayView,
       MessageBubble,
       SiteHeader,
       SiteFooter,
@@ -470,6 +530,18 @@
     computed: {
       isRegisteredUser() {
         return this.connectionUser?.type === "registered";
+      },
+      showAccount() {
+        return (
+          !this.showGame &&
+          this.isRegisteredUser &&
+          isAccountRoute(this.accountPath)
+        );
+      },
+      replayGame() {
+        return this.gameHistory?.find(
+          (game) => replayRoute(game) === this.accountPath,
+        );
       },
       screenNamePlaceholder() {
         const defaultName = this.connectionUser?.username;
@@ -502,7 +574,8 @@
         if (
           this.socket?.readyState === WebSocket.CONNECTING ||
           this.socket?.readyState === WebSocket.OPEN
-        ) return;
+        )
+          return;
 
         if (this.socket) {
           this.socket.onmessage = null;
@@ -513,7 +586,10 @@
         this.socketConnected = false;
         this.reconnecting = false;
         const url = new URL(process.env.VUE_APP_BASE_URL);
-        if (process.env.NODE_ENV === "development" && url.hostname === "localhost") {
+        if (
+          process.env.NODE_ENV === "development" &&
+          url.hostname === "localhost"
+        ) {
           url.hostname = "127.0.0.1";
         }
         this.socket = new WebSocket(url);
@@ -525,13 +601,149 @@
         if (this.registered && !this.showGame) this.exitFinishedGame();
         this.reconnect();
         this.socketConnected = true;
+        this.syncAccountRoute();
       },
       onSocketClose() {
         this.socketConnected = false;
         this.authPending = null;
-        if (this.authMode) {
-          this.authError = "The connection was lost. Try again when reconnected.";
+        this.gameHistory = null;
+        if (this.authMode || this.settingsOpen) {
+          this.authError =
+            "The connection was lost. Try again when reconnected.";
         }
+      },
+      syncAccountRoute() {
+        const hash = window.location.hash;
+        let path = hash;
+        if (this.socketConnected && isAccountRoute(hash)) {
+          if (!this.isRegisteredUser || this.showGame) {
+            path = "";
+          } else if (
+            hash !== ACCOUNT_ROUTE &&
+            this.gameHistory &&
+            !this.gameHistory.some((game) => replayRoute(game) === hash)
+          ) {
+            path = ACCOUNT_ROUTE;
+          }
+        }
+
+        if (path !== hash) {
+          const url = new URL(window.location.href);
+          url.hash = path;
+          window.history.replaceState(null, "", url);
+        }
+        this.accountPath = path;
+        if (path !== ACCOUNT_ROUTE) this.settingsOpen = false;
+      },
+      navigateTo(path, replace = false) {
+        const url = new URL(window.location.href);
+        if (url.hash === path) return;
+
+        url.hash = path;
+        if (replace) {
+          window.history.replaceState(null, "", url);
+        } else {
+          window.history.pushState(
+            { scrabbleBackTo: window.location.hash },
+            "",
+            url,
+          );
+        }
+        this.syncAccountRoute();
+        this.$nextTick(() => window.scrollTo(0, 0));
+      },
+      returnTo(path) {
+        if (window.history.state?.scrabbleBackTo === path) {
+          window.history.back();
+        } else {
+          this.navigateTo(path, true);
+        }
+      },
+      navigateToAccount() {
+        this.closeCreateRoom();
+        this.closeNameInput();
+        this.navigateTo(ACCOUNT_ROUTE);
+      },
+      requestGameHistory() {
+        if (!this.showAccount || this.socket?.readyState !== WebSocket.OPEN)
+          return;
+
+        this.gameHistoryError = "";
+        const requestId = ++this.gameHistoryRequestId;
+        this.socket.send(
+          JSON.stringify({ type: "get-game-history", requestId }),
+        );
+      },
+      receiveGameHistory({ requestId, games }) {
+        if (
+          !this.showAccount ||
+          requestId !== this.gameHistoryRequestId ||
+          !Array.isArray(games)
+        )
+          return;
+
+        this.gameHistory = games.map(({ game_id, started_at, result }) => ({
+          id: game_id,
+          date: started_at,
+          players: Object.entries(result).map(([username, points]) => ({
+            username,
+            points,
+          })),
+        }));
+        this.syncAccountRoute();
+      },
+      requestGameMoves(gameId) {
+        if (!this.showAccount || this.socket?.readyState !== WebSocket.OPEN)
+          return;
+
+        const requestId = ++this.gameMovesRequestId;
+        this.socket.send(
+          JSON.stringify({ type: "get-game-moves", requestId, gameId }),
+        );
+      },
+      receiveGameMoves({ requestId, gameId, moves }) {
+        if (
+          this.showAccount &&
+          requestId === this.gameMovesRequestId &&
+          gameId === this.replayGame?.id &&
+          Array.isArray(moves)
+        ) {
+          this.replayMoves = moves;
+        }
+      },
+      receiveHistoryError({ action, requestId, message }) {
+        if (!this.showAccount) return;
+
+        if (
+          action === "get-game-history" &&
+          requestId === this.gameHistoryRequestId
+        ) {
+          this.gameHistoryError = message;
+        } else if (
+          action === "get-game-moves" &&
+          requestId === this.gameMovesRequestId &&
+          this.replayGame
+        ) {
+          this.replayError = message;
+        }
+      },
+      openReplay(game) {
+        this.navigateTo(replayRoute(game));
+      },
+      quitReplay() {
+        this.returnTo(ACCOUNT_ROUTE);
+      },
+      openSettings() {
+        this.authError = "";
+        this.settingsOpen = true;
+      },
+      closeSettings() {
+        if (this.authPending === "update-account") return;
+        this.settingsOpen = false;
+      },
+      submitSettings(fields) {
+        this.authError = "";
+        this.sendAuthRequest("update-account", fields);
       },
       openAuthDialog(mode) {
         this.authError = "";
@@ -546,7 +758,8 @@
         this.sendAuthRequest(this.authMode, fields);
       },
       sendAuthRequest(action, fields = {}) {
-        if (this.authPending || this.socket?.readyState !== WebSocket.OPEN) return;
+        if (this.authPending || this.socket?.readyState !== WebSocket.OPEN)
+          return;
 
         this.authPending = action;
         this.socket.send(JSON.stringify({ type: action, ...fields }));
@@ -563,10 +776,12 @@
       handleAuthSuccess({ action, user, token }) {
         if (action !== "log-out" && action !== this.authPending) return;
 
-        if (action === this.authPending) this.authPending = null;
+        this.authPending = null;
         this.connectionUser = user ?? null;
         if (action === "log-out") {
           this.setAuthToken(null);
+          this.gameHistory = null;
+          this.syncAccountRoute();
         } else if (token) {
           this.setAuthToken(token);
         }
@@ -574,7 +789,11 @@
         if (action === "resume-session") {
           this.onSocketReady();
         } else if (action === "sign-up" || action === "log-in") {
+          this.gameHistory = null;
           this.closeAuthDialog();
+        } else if (action === "update-account") {
+          this.closeSettings();
+          this.$refs.messageBubble.show("Account settings saved.");
         }
       },
       handleAuthError({ action, message, code }) {
@@ -582,9 +801,10 @@
 
         this.authPending = null;
         if (action === "resume-session") {
+          this.gameHistory = null;
           if (code === "invalid-session") this.setAuthToken(null);
           this.onSocketReady();
-        } else if (this.authMode) {
+        } else if (this.authMode || this.settingsOpen) {
           this.authError = message;
         } else {
           this.$refs.messageBubble.show(message);
@@ -622,7 +842,9 @@
             playerCnt: Number(this.requiredPlayers),
             lang: bot ? botLanguage : this.selectedLanguage,
             difficulty: bot ? this.botDifficulty : undefined,
-            screenName: this.guestScreenName(bot ? undefined : this.newScreenName),
+            screenName: this.guestScreenName(
+              bot ? undefined : this.newScreenName,
+            ),
           }),
         );
         this.showCreateRoomInput = false;
@@ -875,6 +1097,7 @@
             this.roomCanceled = false;
             this.roomCanceledPlayerName = "";
             this.reconnecting = false;
+            this.syncAccountRoute();
 
             break;
 
@@ -953,10 +1176,24 @@
           case "user-updated":
             this.connectionUser = data.user ?? null;
             break;
+          case "game-history":
+            this.receiveGameHistory(data);
+            break;
+          case "game-moves":
+            this.receiveGameMoves(data);
+            break;
+          case "history-error":
+            this.receiveHistoryError(data);
+            break;
         }
       },
     },
     watch: {
+      replayGame(game) {
+        this.replayMoves = null;
+        this.replayError = "";
+        if (game) this.requestGameMoves(game.id);
+      },
       rooms(newRooms) {
         // Check if rooms array is non-empty, and no room is selected yet
         if (newRooms.length > 0 && this.selectedRoom === null) {
@@ -994,6 +1231,8 @@
       window.removeEventListener("pageshow", this.handlePageShow);
       window.removeEventListener("focus", this.handleFocus);
       window.removeEventListener("online", this.handleOnline);
+      window.removeEventListener("popstate", this.syncAccountRoute);
+      window.removeEventListener("hashchange", this.syncAccountRoute);
       if (this.socket) {
         this.socket.onopen = null;
         this.socket.onclose = null;
@@ -1009,6 +1248,8 @@
       window.addEventListener("pageshow", this.handlePageShow);
       window.addEventListener("focus", this.handleFocus);
       window.addEventListener("online", this.handleOnline);
+      window.addEventListener("popstate", this.syncAccountRoute);
+      window.addEventListener("hashchange", this.syncAccountRoute);
       // this.fetchRooms();
     },
   };
@@ -1073,6 +1314,10 @@
     flex-direction: column;
     font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
     color: #e2e8f0;
+  }
+
+  .account-shell {
+    width: 100%;
   }
 
   /* ===== Landing Page Layout ===== */

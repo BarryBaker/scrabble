@@ -16,9 +16,9 @@
             type="button"
             class="account-button"
             :disabled="authBusy"
-            @click="$emit('log-out')"
+            @click="$emit('account')"
           >
-            Log out
+            Account
           </button>
           <template v-else>
             <button
@@ -49,7 +49,7 @@
 <script>
   export default {
     name: "SiteHeader",
-    emits: ["go-home", "sign-up", "log-in", "log-out"],
+    emits: ["go-home", "sign-up", "log-in", "account"],
     props: {
       user: {
         type: Object,
